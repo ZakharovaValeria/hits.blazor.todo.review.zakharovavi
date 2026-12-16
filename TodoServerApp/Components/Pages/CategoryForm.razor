@@ -1,0 +1,69 @@
+﻿@page "/categories/add"
+@page "/categories/{Id:int}"
+@inject IDataService data
+@inject NavigationManager navigate
+@attribute [Authorize]
+
+@if (Category != null)
+{
+    <EditForm Model="Category" FormName="CategoryForm" OnValidSubmit="ValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <InputNumber @bind-Value="Category.Id" hidden />
+
+        <h2>@(Id == 0 ? "Новая категория" : "Редактирование")</h2>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Название</label>
+            <InputText @bind-Value="Category.Name" Class="form-control" />
+            <ValidationMessage For="() => Category.Name" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Тип</label>
+            <InputSelect @bind-Value="Category.Type" Class="form-control">
+                <option value="@CategoryType.Income">Доход</option>
+                <option value="@CategoryType.Expense">Расход</option>
+            </InputSelect>
+            <ValidationMessage For="() => Category.Type" />
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary m-2" type="submit">Сохранить</button>
+            <a class="btn btn-primary m-2" href="/categories">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    Category? Category { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        if (Category == null)
+        {
+            Category = new();
+            if (Id != 0)
+            {
+                var src = await data.GetCategoryAsync(Id);
+                Category.Id = src.Id;
+                Category.Name = src.Name;
+                Category.Type = src.Type;
+            }
+        }
+    }
+
+    async Task ValidSubmit()
+    {
+        Category!.Id = Id;
+        await data.SaveCategoryAsync(Category!);
+        navigate.NavigateTo("/categories");
+    }
+}

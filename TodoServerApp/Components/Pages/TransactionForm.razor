@@ -1,0 +1,88 @@
+﻿@page "/transactions/add"
+@page "/transactions/{Id:int}"
+@inject IDataService data
+@inject NavigationManager navigate
+@attribute [Authorize]
+
+@if (Transaction != null)
+{
+    <EditForm Model="Transaction" FormName="TransactionForm" OnValidSubmit="ValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <h2>@(Id == 0 ? "Новая транзакция" : "Редактирование")</h2>
+
+        <InputNumber @bind-Value="Transaction.Id" hidden />
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Сумма</label>
+            <InputNumber @bind-Value="Transaction.Amount" Class="form-control" />
+            <ValidationMessage For="() => Transaction.Amount" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Дата</label>
+            <InputDate @bind-Value="Transaction.Date" Class="form-control" />
+            <ValidationMessage For="() => Transaction.Date" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Категория</label>
+            <InputSelect @bind-Value="Transaction.CategoryId" Class="form-control">
+                <option value="0">-- Выберите категорию --</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category.Id">@category.Name</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => Transaction.CategoryId" />
+        </div>
+
+        <div class="form-group d-flex justify-content-between m-2">
+            <label class="col-form-label col-3">Описание</label>
+            <InputTextArea @bind-Value="Transaction.Description" Class="form-control" />
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary m-2" type="submit">Сохранить</button>
+            <a class="btn btn-primary m-2" href="/transactions">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    Transaction? Transaction { get; set; }
+
+    IEnumerable<Category> categories = Array.Empty<Category>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        categories = await data.GetCategoriesAsync();
+
+        if (Transaction == null)
+        {
+            Transaction = new();
+            if (Id != 0)
+            {
+                var src = await data.GetTransactionAsync(Id);
+                Transaction.Id = src.Id;
+                Transaction.Amount = src.Amount;
+                Transaction.Date = src.Date;
+                Transaction.Description = src.Description;
+                Transaction.CategoryId = src.CategoryId;
+            }
+        }
+    }
+
+    async Task ValidSubmit()
+    {
+        Transaction!.Id = Id;
+        await data.SaveTransactionAsync(Transaction!);
+        navigate.NavigateTo("/transactions");
+    }
+}

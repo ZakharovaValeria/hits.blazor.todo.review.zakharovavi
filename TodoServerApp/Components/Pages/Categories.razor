@@ -1,0 +1,66 @@
+﻿@page "/categories"
+@rendermode InteractiveServer
+@inject IDataService data
+@inject NavigationManager navigate
+@attribute [Authorize]
+
+<PageTitle>Категории</PageTitle>
+
+<h1>Категории</h1>
+
+<div class="container">
+    @if (categories == null)
+    {
+        <p>Loading ...</p>
+    }
+    else
+    {
+        <div class="btn-group m-2">
+            <button class="btn btn-primary" @onclick="AddCategory">Новая категория</button>
+        </div>
+
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Тип</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var category in categories)
+                {
+                    <tr>
+                        <td>@category.Name</td>
+                        <td>@(category.Type == CategoryType.Income ? "Доход" : "Расход")</td>
+                        <td>
+                            <a class="btn btn-primary btn-sm" href="categories/@category.Id">Изменить</a>
+                            <button class="btn btn-danger btn-sm" @onclick="async () => await DeleteCategory(category.Id)">Удалить</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    IEnumerable<Category>? categories;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        categories = await data.GetCategoriesAsync();
+    }
+
+    void AddCategory()
+    {
+        navigate.NavigateTo("categories/add");
+    }
+
+    async Task DeleteCategory(int id)
+    {
+        await data.DeleteCategoryAsync(id);
+        categories = await data.GetCategoriesAsync();
+    }
+}

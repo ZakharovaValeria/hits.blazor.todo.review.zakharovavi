@@ -1,0 +1,92 @@
+﻿@page "/report"
+@rendermode InteractiveServer
+@inject IDataService data
+@attribute [Authorize]
+
+<PageTitle>Отчёт</PageTitle>
+
+<h1>Финансовый отчёт</h1>
+
+<div class="container">
+    @if (transactions == null || categories == null)
+    {
+        <p>Loading ...</p>
+    }
+    else
+    {
+        <div class="card-group m-2">
+            <div class="card">
+                <div class="card-header">Доходы</div>
+                <div class="card-body"><h3>@totalIncome.ToString("N2")</h3></div>
+            </div>
+            <div class="card">
+                <div class="card-header">Расходы</div>
+                <div class="card-body"><h3>@totalExpense.ToString("N2")</h3></div>
+            </div>
+            <div class="card">
+                <div class="card-header">Баланс</div>
+                <div class="card-body"><h3>@((totalIncome - totalExpense).ToString("N2"))</h3></div>
+            </div>
+        </div>
+
+        <h3 class="m-2">Разбивка по категориям</h3>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Категория</th>
+                    <th>Тип</th>
+                    <th>Сумма</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var group in categoryTotals)
+                {
+                    <tr>
+                        <td>@group.CategoryName</td>
+                        <td>@(group.Type == CategoryType.Income ? "Доход" : "Расход")</td>
+                        <td>@group.Total.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    IEnumerable<Transaction>? transactions;
+    IEnumerable<Category>? categories;
+
+    decimal totalIncome;
+    decimal totalExpense;
+
+    record CategoryTotal(string CategoryName, CategoryType Type, decimal Total);
+    List<CategoryTotal> categoryTotals = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        transactions = await data.GetTransactionsAsync();
+        categories = await data.GetCategoriesAsync();
+
+        var categoryList = categories.ToList();
+        var transactionList = transactions.ToList();
+
+        totalIncome = transactionList
+            .Where(t => categoryList.Any(c => c.Id == t.CategoryId && c.Type == CategoryType.Income))
+            .Sum(t => t.Amount);
+
+        totalExpense = transactionList
+            .Where(t => categoryList.Any(c => c.Id == t.CategoryId && c.Type == CategoryType.Expense))
+            .Sum(t => t.Amount);
+
+        categoryTotals = categoryList
+            .Select(c => new CategoryTotal(
+                c.Name!,
+                c.Type,
+                transactionList.Where(t => t.CategoryId == c.Id).Sum(t => t.Amount)
+            ))
+            .Where(x => x.Total > 0)
+            .ToList();
+    }
+}

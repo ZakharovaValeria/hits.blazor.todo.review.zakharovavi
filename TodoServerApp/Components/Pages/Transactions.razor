@@ -1,0 +1,73 @@
+﻿
+@page "/"
+@page "/transactions"
+@rendermode InteractiveServer
+@inject IDataService data
+@inject NavigationManager navigate
+@attribute [Authorize]
+
+<PageTitle>Транзакции</PageTitle>
+
+<h1>Мои транзакции</h1>
+
+<div class="container">
+    @if (transactions == null)
+    {
+        <p>Loading ...</p>
+    }
+    else
+    {
+        <div class="btn-group m-2">
+            <button class="btn btn-primary" @onclick="AddTransaction">Новая транзакция</button>
+            <a class="btn btn-secondary" href="/report">Отчёт</a>
+        </div>
+
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Категория</th>
+                    <th>Описание</th>
+                    <th>Сумма</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var transaction in transactions)
+                {
+                    <tr>
+                        <td>@transaction.Date.ToShortDateString()</td>
+                        <td>@transaction.Category?.Name</td>
+                        <td>@transaction.Description</td>
+                        <td>@transaction.Amount.ToString("N2")</td>
+                        <td>
+                            <a class="btn btn-primary btn-sm" href="transactions/@transaction.Id">Изменить</a>
+                            <button class="btn btn-danger btn-sm" @onclick="async () => await DeleteTransaction(transaction.Id)">Удалить</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    IEnumerable<Transaction>? transactions;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        transactions = await data.GetTransactionsAsync();
+    }
+
+    void AddTransaction()
+    {
+        navigate.NavigateTo("transactions/add");
+    }
+
+    async Task DeleteTransaction(int id)
+    {
+        await data.DeleteTransactionAsync(id);
+        transactions = await data.GetTransactionsAsync();
+    }
+}
